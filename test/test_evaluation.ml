@@ -185,6 +185,51 @@ let () =
   in
   assert (List.map op_of requests = ["eval"]);
 
+  (* An evaluation given up on after a timeout gets interrupted,
+     rather than left running on the server. *)
+  let timed_out script =
+    with_server ~timeout:0.3
+      (fun request ->
+         if op_of request = "clone" then session_reply request
+         else script request)
+      (fun conn ->
+         ignore (Client.clone conn : string);
+         let evaluation = Evaluation.eval conn "(loop [] (recur))" in
+         match
+           Evaluation.run evaluation
+             ~on_response:(fun _ -> Evaluation.press_ctrl_c evaluation)
+             ~report:ignore
+             ~read_input:(fun () -> None)
+         with
+           | _ -> false
+           | exception Sys_blocked_io -> true)
+  in
+  let gave_up, requests =
+    timed_out (fun request ->
+      if op_of request = "interrupt" then [status (id_of request) ["done"]]
+      else [])
+  in
+  assert gave_up;
+  assert (interrupts requests
+          = [message
+               [("id", str "3"); ("interrupt-id", str "2");
+                ("op", str "interrupt"); ("session", str "s1")]]);
+
+  (* A server that doesn't answer the interrupt either doesn't hold
+     mezcaml up. *)
+  let gave_up, requests = timed_out (fun _ -> []) in
+  assert gave_up;
+  assert (List.length (interrupts requests) = 1);
+
+  (* One that was interrupted with Ctrl-C already isn't asked again. *)
+  let gave_up, requests =
+    timed_out (fun request ->
+      if op_of request = "eval" then [reply "2" [("out", str "working\n")]]
+      else [])
+  in
+  assert gave_up;
+  assert (List.length (interrupts requests) = 1);
+
   (* A failure gets explained once, after the evaluation, and only
      when the server's err didn't do it already. *)
   let failing replies =

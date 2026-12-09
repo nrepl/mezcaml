@@ -125,7 +125,8 @@ $ mezcaml --load scratch.clj
 ```
 
 For scripting there's also `--timeout SECONDS` (bounds connecting and each
-wait for a response, so a wedged server can't hang your script forever),
+wait for a response, so a wedged server can't hang your script forever; an
+evaluation it gives up on gets interrupted),
 `--color auto|always|never` (`always` is handy when piping into `less -R`),
 and `--version`.
 
