@@ -5,6 +5,7 @@
 type dialect =
   | Lisp  (** Clojure and friends: a form ends when brackets balance. *)
   | Erlang  (** Forms end with a [.] outside strings and comments. *)
+  | OCaml  (** Phrases end with [;;] outside strings and comments. *)
   | Generic  (** Balanced brackets and closed strings, nothing more. *)
 
 val dialect_of_versions : string list -> dialect

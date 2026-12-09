@@ -12,7 +12,8 @@ spirit of neat's "do the protocol, skip the magic" philosophy. It works
 against any nREPL server, whatever the language on the other end - the
 Clojure reference implementation, the BEAM servers
 ([dialtone](https://github.com/nrepl/nrepl-beam) for Erlang, repartee for
-Elixir), and anything else that speaks the protocol.
+Elixir), [neotop](https://github.com/bbatsov/neotop) for OCaml, and
+anything else that speaks the protocol.
 
 ## Status
 
@@ -74,7 +75,8 @@ lives in `$XDG_STATE_HOME/mezcaml/history`), and Tab completion powered by
 the server's `completions` op (or `complete`, for servers that only
 have that one). It reads whole forms, not lines: the
 `...>` prompt keeps going until brackets balance (or, on an Erlang
-server, until the closing `.`). Evaluation results are shown in green and
+server, until the closing `.`, and on an OCaml one until the closing
+`;;`). Evaluation results are shown in green and
 errors in red when stdout is a terminal; set `NO_COLOR` to turn that off.
 
 ### Key bindings
@@ -168,9 +170,9 @@ By design, at least for now:
   answers an interrupt, the evaluation can end up waiting for a
   "done" it already got, until `--timeout` or a second Ctrl-C.
 - Whole-form reading is a heuristic: balanced brackets and strings for
-  Lisp-family servers, the terminating `.` for Erlang. Elixir's
-  `do ... end` blocks aren't recognized, so multi-line Elixir goes
-  through `--load`.
+  Lisp-family servers, the terminating `.` for Erlang and `;;` for
+  OCaml. Elixir's `do ... end` blocks aren't recognized, so multi-line
+  Elixir goes through `--load`.
 - Tab completion on jank only kicks in after the first evaluation.
   jank wants the current namespace with every completion request, and
   mezcaml learns it from evaluation results.
