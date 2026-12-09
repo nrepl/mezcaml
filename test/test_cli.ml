@@ -164,6 +164,22 @@ let () =
   assert (outcome = Unix.WEXITED 1);
   assert (String.length err > 15 && String.sub err 0 15 = "lost the server");
 
+  (* --timeout interrupts the evaluation it gives up on. *)
+  let (outcome, _, err), requests =
+    with_tcp_server
+      (fun request ->
+         match op_of request with
+           | "clone" -> session_reply request
+           | "interrupt" -> [status (id_of request) ["done"]]
+           | _ -> [])
+      (fun port ->
+         run ["-p"; string_of_int port; "--timeout"; "0.3"; "-e";
+              "(loop [] (recur))"])
+  in
+  assert (outcome = Unix.WEXITED 1);
+  assert (err = "timed out waiting for the server (--timeout 0.3)\n");
+  assert (List.map op_of requests = ["clone"; "eval"; "interrupt"]);
+
   (* A stdout that goes away still ends mezcaml the way SIGPIPE always
      did. *)
   let (outcome, _, err), _ =

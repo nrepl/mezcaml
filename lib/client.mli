@@ -100,9 +100,10 @@ val describe : t -> Bencode.t list
 val eval : t -> ?f:(Bencode.t -> unit) -> string -> Bencode.t list
 val load_file : t -> ?f:(Bencode.t -> unit) -> ?file_name:string -> string -> Bencode.t list
 
-val interrupt : ?interrupt_id:string -> t -> Bencode.t list
+val interrupt : ?timeout:float -> ?interrupt_id:string -> t -> Bencode.t list
 (** Interrupt the session's evaluation [interrupt_id] (a request id),
-    or whatever it is evaluating when there's none. *)
+    or whatever it is evaluating when there's none. [timeout] is as
+    for {!close_session}. *)
 
 val close_session : ?timeout:float -> t -> Bencode.t list
 (** Close the current session. With [timeout] (in seconds), give up

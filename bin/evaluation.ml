@@ -87,6 +87,18 @@ let send_input t text =
   id := Client.send_stdin t.conn text ~on_reply;
   t.inputs <- !id :: t.inputs
 
+(* A timeout is mezcaml giving up, not the server: left alone, the
+   evaluation would run on with nobody there to read it, and keep a
+   server that runs one at a time busy. The server gets a moment to
+   answer, so the interrupt isn't lost when the connection goes. *)
+let abandon t id =
+  if t.interrupt = `No then
+    try
+      ignore (Client.interrupt ~timeout:2.0 ~interrupt_id:id t.conn
+              : Bencode.t list)
+    with End_of_file | Sys_blocked_io | Sys_error _ | Unix.Unix_error _
+       | Failure _ -> ()
+
 (* Once the evaluation is done, the replies to its interrupt and its
    input are strays like any other: a server that answers late, or
    never, mustn't hold up the next request. *)
@@ -105,7 +117,10 @@ let run t ~on_response ~report ~read_input =
   let responses =
     Fun.protect
       (fun () ->
-         Client.read_until_done t.conn ~f id ~poll:(fun () -> act_on_signal t))
+         try
+           Client.read_until_done t.conn ~f id
+             ~poll:(fun () -> act_on_signal t)
+         with Sys_blocked_io -> abandon t id; raise Sys_blocked_io)
       ~finally:(fun () ->
         t.finished <- true;
         (match t.interrupt with

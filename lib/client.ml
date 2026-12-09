@@ -366,19 +366,23 @@ let eval conn ?f code = read_until_done conn ?f (send_eval conn code)
 let load_file conn ?f ?file_name contents =
   read_until_done conn ?f (send_load_file conn ?file_name contents)
 
-let interrupt ?interrupt_id conn =
-  read_until_done conn (send_interrupt ?interrupt_id conn)
+(* One deadline for sending a request and every wait for its reply,
+   however much else the server sends meanwhile. *)
+let within ?timeout conn ask =
+  match timeout with
+    | Some seconds ->
+        conn.deadline <- Some (Unix.gettimeofday () +. seconds);
+        Fun.protect ask ~finally:(fun () -> conn.deadline <- None)
+    | None -> ask ()
+
+let interrupt ?timeout ?interrupt_id conn =
+  within ?timeout conn (fun () ->
+    read_until_done conn (send_interrupt ?interrupt_id conn))
 
 let close_session ?timeout conn =
-  let close () = request conn [("op", Bencode.String "close")] in
   let responses =
-    match timeout with
-      | Some seconds ->
-          (* One deadline for sending the request and every wait for
-             the reply, however much else the server sends meanwhile. *)
-          conn.deadline <- Some (Unix.gettimeofday () +. seconds);
-          Fun.protect close ~finally:(fun () -> conn.deadline <- None)
-      | None -> close ()
+    within ?timeout conn (fun () ->
+      request conn [("op", Bencode.String "close")])
   in
   conn.session <- None;
   responses
