@@ -35,7 +35,7 @@ let () =
   assert (dialect_of_versions ["dialtone"; "erlang"; "nrepl"] = Erlang);
   (* repartee reports elixir alongside erlang; the dot rule must not win. *)
   assert (dialect_of_versions ["repartee"; "elixir"; "erlang"] = Generic);
-  assert (dialect_of_versions ["nrepl"; "ocaml"; "utop"] = Generic);
+  assert (dialect_of_versions ["neotop"; "ocaml"] = OCaml);
   assert (dialect_of_versions [] = Generic);
 
   (* Lisp: a form ends when brackets balance outside strings. *)
@@ -67,6 +67,35 @@ let () =
   assert (not (complete Erlang "'quoted.atom"));
   assert (complete Erlang "X = $..");
   assert (not (complete Erlang "X = $."));
+
+  (* OCaml: phrases end with ;; outside strings and comments. *)
+  assert (complete OCaml "1 + 2;;");
+  assert (not (complete OCaml "1 + 2"));
+  assert (not (complete OCaml "let square x ="));
+  assert (complete OCaml "let square x =\n  x * x;;");
+  assert (complete OCaml "1 + 2;; (* done *)\n");
+  assert (not (complete OCaml "1;; 2"));
+  assert (complete OCaml "1;; 2;;");
+  assert (not (complete OCaml "print_string \";;\""));
+  assert (complete OCaml "print_string \";;\";;");
+  assert (not (complete OCaml "1 (* ;;"));
+  assert (not (complete OCaml "1 (* a (* nested *) ;;"));
+  assert (complete OCaml "1 (* a (* nested *) *);;");
+  (* A string in a comment hides the end of the comment. *)
+  assert (not (complete OCaml "1 (* \"*)\" ;;"));
+  assert (complete OCaml "1 (* \"*)\" *);;");
+  assert (not (complete OCaml "{|a;;"));
+  assert (complete OCaml "{|a;;|};;");
+  assert (not (complete OCaml "{id|a|};;"));
+  assert (complete OCaml "{id|a|};;|id};;");
+  assert (complete OCaml "{ contents = 1 };;");
+  (* A quote character isn't the start of a string, and a type
+     variable isn't the start of a character. *)
+  assert (complete OCaml "'\"';;");
+  assert (complete OCaml "'\\\"';;");
+  assert (complete OCaml "'\\'';;");
+  assert (complete OCaml "let id (x : 'a) : 'a = x;;");
+  assert (complete OCaml "#require \"str\";;");
 
   (* Generic: balanced brackets and closed strings. *)
   assert (complete Generic "1 + 2");
